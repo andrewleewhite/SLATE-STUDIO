@@ -1,0 +1,5 @@
+# Slate is a single static HTML file, so there is no build step.
+# Netlify just publishes the repo root, where index.html lives.
+[build]
+  publish = "."
+  command = ""
