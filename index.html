@@ -545,7 +545,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:13
     <div class="nav-item" data-view="filenaming"><span class="nav-icon">⌘</span> File Naming</div>
     <div class="nav-item" data-view="delivery"><span class="nav-icon">↑</span> Delivery</div>
     <div class="nav-section">Integrations</div>
-    <div class="nav-item" data-view="capture"><span class="nav-icon">⬡</span> Capture One<span class="nav-badge" id="c1-badge" style="display:none;background:var(--green);">Live</span></div>
+    <div class="nav-item" data-view="capture"><span class="nav-icon">⬡</span> Live Capture<span class="nav-badge" id="c1-badge" style="display:none;background:var(--green);">Live</span></div>
     <div class="nav-section">Studio</div>
     <div class="nav-item" data-view="crew"><span class="nav-icon">◉</span> Crew & Vendors</div>
     <div class="nav-item" data-view="productivity"><span class="nav-icon">◑</span> Productivity</div>
@@ -894,47 +894,45 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:13
     </div>
 
 
-    <!-- - CAPTURE ONE INTEGRATION - -->
+    <!-- - LIVE CAPTURE - -->
     <div class="view" id="view-capture">
+
+      <!-- Browser support warning (shown when File System Access API unavailable) -->
+      <div id="lc-browser-warn" style="display:none;background:var(--amber-bg);border:1px solid rgba(180,130,0,0.2);border-radius:var(--r);padding:14px 18px;margin-bottom:14px;font-size:12.5px;color:var(--amber);line-height:1.5;">
+        <strong>Chrome or Edge required.</strong> Live Capture uses the File System Access API to watch your capture folder in real time. Safari does not support this API. Open Slate in Chrome or Edge to use this feature.
+      </div>
 
       <!-- Status Bar -->
       <div class="c1-status-bar" id="c1-status-bar">
         <div class="c1-indicator disconnected" id="c1-indicator"></div>
         <div>
-          <div class="c1-status-text" id="c1-status-text">Not Connected <span id="c1-status-sub">— configure connection below</span></div>
+          <div class="c1-status-text" id="c1-status-text">Not Connected</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px;" id="c1-status-sub">Select a job and click Connect to begin a session</div>
         </div>
         <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
-          <div class="c1-waveform" id="c1-waveform" style="display:none!important;">
+          <div class="c1-waveform" id="c1-waveform" style="display:none;">
             <div class="c1-bar"></div><div class="c1-bar"></div><div class="c1-bar"></div><div class="c1-bar"></div><div class="c1-bar"></div>
           </div>
-          <button class="btn btn-primary c1-connect-btn" id="c1-connect-btn" onclick="c1Connect()">Connect to Capture One</button>
-          <button class="btn btn-ghost" id="c1-simulate-btn" onclick="c1StartSimulation()" style="display:none;">▶ Run Simulation</button>
-          <button class="btn btn-ghost btn-sm" id="c1-disconnect-btn" onclick="c1Disconnect()" style="display:none;">Disconnect</button>
+          <button class="btn btn-primary" id="lc-connect-btn" onclick="lcConnect()">Connect Capture Folder</button>
+          <button class="btn btn-ghost btn-sm" id="lc-disconnect-btn" onclick="lcDisconnect()" style="display:none;">Disconnect</button>
         </div>
       </div>
 
       <!-- Config row -->
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:18px;" id="c1-config">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px;">
         <div class="form-group">
           <label class="form-label">Active Job</label>
-          <select class="form-select" id="c1-job"><option value="">No active jobs</option></select>
+          <select class="form-select" id="lc-job" onchange="lcOnJobChange()"></select>
         </div>
         <div class="form-group">
-          <label class="form-label">Watch Folder Path</label>
-          <input class="form-input" id="c1-folder" value="/Volumes/Studio/Captures/SS25_Henley" placeholder="/path/to/capture/folder">
+          <label class="form-label">Connected Folder</label>
+          <div id="lc-folder-display" style="font-family:var(--mono);font-size:11px;color:var(--text3);padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);height:36px;display:flex;align-items:center;">Not connected</div>
         </div>
         <div class="form-group">
           <label class="form-label">Auto-Advance Status</label>
-          <select class="form-select" id="c1-auto-status">
+          <select class="form-select" id="lc-auto-status">
             <option value="Shot">Mark as Shot</option>
             <option value="In Retouch">Mark as In Retouch</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Naming Convention</label>
-          <select class="form-select">
-            <option>Default Schema</option>
-            <option>Custom</option>
           </select>
         </div>
       </div>
@@ -948,43 +946,41 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:13
             <div class="panel-title">Live Ingest Feed</div>
             <div style="display:flex;align-items:center;gap:10px;">
               <span class="cm" id="c1-feed-count">0 images ingested</span>
-              <button class="btn btn-ghost btn-sm" onclick="c1ClearFeed()">Clear</button>
+              <button class="btn btn-ghost btn-sm" onclick="lcClearFeed()">Clear</button>
             </div>
           </div>
-          <!-- Column headers -->
           <div style="display:flex;gap:12px;padding:7px 18px;background:var(--surface2);border-bottom:1px solid var(--border);">
             <div style="width:36px;flex-shrink:0;"></div>
             <div class="panel-title" style="flex:1;">Filename</div>
-            <div class="panel-title" style="width:80px;">Shot Type</div>
-            <div class="panel-title" style="width:70px;">Colorway</div>
-            <div class="panel-title" style="width:70px;">Match</div>
+            <div class="panel-title" style="width:100px;">Match Detail</div>
+            <div class="panel-title" style="width:80px;">Status</div>
           </div>
           <div id="c1-feed" style="max-height:380px;overflow-y:auto;">
-            <div style="text-align:center;padding:48px 20px;color:var(--text4);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;" id="c1-feed-empty">Connect to start ingesting images</div>
+            <div style="text-align:center;padding:48px 20px;color:var(--text4);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;" id="c1-feed-empty">Connect a folder to start ingesting images</div>
           </div>
         </div>
 
         <!-- Stats column -->
         <div class="c1-stats-col">
           <div class="c1-stat-card">
-            <div class="stat-label">Shots Captured Today</div>
+            <div class="stat-label">Images This Session</div>
             <div class="c1-big primary" id="c1-count-today">0</div>
             <div class="stat-sub" id="c1-count-sub">session not started</div>
           </div>
           <div class="c1-stat-card">
             <div class="stat-label">Matched to Shot List</div>
             <div class="c1-big green" id="c1-count-matched">0</div>
-            <div class="stat-sub">auto-advanced to Shot status</div>
+            <div class="stat-sub">status auto-advanced</div>
           </div>
           <div class="c1-stat-card">
             <div class="stat-label">Unmatched / Review</div>
             <div class="c1-big amber" id="c1-count-unmatched">0</div>
-            <div class="stat-sub">filename didn't parse to a shot</div>
+            <div class="stat-sub">check filename vs naming schema</div>
           </div>
           <div class="c1-stat-card">
-            <div class="stat-label">Coverage After Session</div>
+            <div class="stat-label">Shot List Coverage</div>
             <div class="c1-big primary" id="c1-coverage-pct">—</div>
-            <div class="stat-sub">PDP required shots filled</div>
+            <div class="stat-sub">shots no longer Scheduled</div>
           </div>
         </div>
       </div>
@@ -992,13 +988,13 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:13
       <!-- Session Log -->
       <div class="section-head" style="margin-bottom:10px;">
         <div class="section-title">Session Log</div>
-        <button class="btn btn-ghost btn-sm" onclick="c1ExportLog()">Export Log</button>
+        <button class="btn btn-ghost btn-sm" onclick="lcExportLog()">Export Log</button>
       </div>
       <div class="c1-log panel-header" style="border-radius:var(--r) var(--r) 0 0;padding:10px 18px;">
         <div class="panel-title">System Events</div>
       </div>
       <div class="c1-log" id="c1-log" style="border-radius:0 0 var(--r) var(--r);max-height:220px;overflow-y:auto;">
-        <div class="c1-log-row"><div class="c1-log-time">—</div><div class="c1-log-dot" style="background:var(--text4);"></div><div class="c1-log-msg">Slate ready. Configure connection settings and click Connect.</div></div>
+        <div class="c1-log-row"><div class="c1-log-time">—</div><div class="c1-log-dot" style="background:var(--text4);"></div><div class="c1-log-msg">Slate ready. Select a job, then click Connect Capture Folder.</div></div>
       </div>
 
     </div>
@@ -1664,7 +1660,7 @@ function navTo(n) {
   document.getElementById('view-'+n).classList.add('active');
   const el=document.querySelector('[data-view="'+n+'"]');
   if(el) el.classList.add('active');
-  const titles={dashboard:'Dashboard',request:'Build New Job',jobs:'Jobs',shotlist:'Shot Lists',calendar:'Calendar',samples:'Samples',filenaming:'File Naming',delivery:'Delivery',capture:'Capture One',crew:'Crew & Vendors',productivity:'Productivity',settings:'Settings'};
+  const titles={dashboard:'Dashboard',request:'Build New Job',jobs:'Jobs',shotlist:'Shot Lists',calendar:'Calendar',samples:'Samples',filenaming:'File Naming',delivery:'Delivery',capture:'Live Capture',crew:'Crew & Vendors',productivity:'Productivity',settings:'Settings'};
   document.getElementById('page-title').textContent=titles[n]||n;
   if(n==='dashboard')   renderDashboard();
   if(n==='jobs')        renderJobs();
@@ -1673,6 +1669,7 @@ function navTo(n) {
   if(n==='samples')     renderSamples();
   if(n==='productivity') prodRenderCards(prodCurrentRole);
   if(n==='settings')    renderSettings();
+  if(n==='capture')     lcRenderJobSelect();
 }
 document.querySelectorAll('.nav-item[data-view]').forEach(el=>el.addEventListener('click',()=>navTo(el.dataset.view)));
 
@@ -2568,6 +2565,275 @@ async function sSavePrefix(v) {
   sPreviewPrefix(clean);
   settingsCache.job_prefix = clean;
   await store._saveSettings();
+}
+
+// =====================================================
+// LIVE CAPTURE
+// =====================================================
+const LC = { dirHandle:null, seen:new Set(), timer:null, counts:{today:0,matched:0,unmatched:0}, logEntries:[] };
+
+function lcRenderJobSelect() {
+  const sel = document.getElementById('lc-job');
+  if (!sel) return;
+  const active = (JOBS_DATA || []).filter(j => j.status !== 'Delivered');
+  sel.innerHTML = active.length
+    ? active.map(j => '<option value="' + obEsc(j.jobCode) + '">' + obEsc(j.jobCode + (j.name ? ' — ' + j.name : '')) + '</option>').join('')
+    : '<option value="">No active jobs</option>';
+  const warn = document.getElementById('lc-browser-warn');
+  if (warn) warn.style.display = ('showDirectoryPicker' in window) ? 'none' : '';
+  const jobCode = sel.value;
+  if (jobCode) lcUpdateCoverage(jobCode);
+}
+
+async function lcConnect() {
+  if (!('showDirectoryPicker' in window)) {
+    const warn = document.getElementById('lc-browser-warn');
+    if (warn) warn.style.display = '';
+    return;
+  }
+  try {
+    const handle = await window.showDirectoryPicker({ mode:'read', id:'slate-capture' });
+    LC.dirHandle = handle;
+    LC.seen.clear();
+    LC.counts = { today:0, matched:0, unmatched:0 };
+    LC.logEntries = [];
+    lcSetStatus('connected', handle.name);
+    const cBtn  = document.getElementById('lc-connect-btn');
+    const dBtn  = document.getElementById('lc-disconnect-btn');
+    const wv    = document.getElementById('c1-waveform');
+    const badge = document.getElementById('c1-badge');
+    const fd    = document.getElementById('lc-folder-display');
+    if (cBtn)  cBtn.style.display  = 'none';
+    if (dBtn)  dBtn.style.display  = '';
+    if (wv)    wv.style.display    = '';
+    if (badge) { badge.style.display = ''; }
+    if (fd)    fd.textContent = handle.name;
+    lcUpdateStats();
+    lcAddLog('green', 'Connected to <strong>' + obEsc(handle.name) + '</strong>. Polling every 3 s for new images.');
+    await lcPoll();
+    LC.timer = setInterval(lcPoll, 3000);
+  } catch(e) {
+    if (e.name !== 'AbortError') {
+      lcSetStatus('error', 'Connection failed — ' + e.message);
+      lcAddLog('red', 'Error connecting: ' + obEsc(e.message));
+    }
+  }
+}
+
+function lcDisconnect() {
+  if (LC.timer) clearInterval(LC.timer);
+  LC.timer = null;
+  LC.dirHandle = null;
+  lcSetStatus('disconnected', 'Disconnected');
+  const cBtn  = document.getElementById('lc-connect-btn');
+  const dBtn  = document.getElementById('lc-disconnect-btn');
+  const wv    = document.getElementById('c1-waveform');
+  const badge = document.getElementById('c1-badge');
+  const fd    = document.getElementById('lc-folder-display');
+  if (cBtn)  cBtn.style.display  = '';
+  if (dBtn)  dBtn.style.display  = 'none';
+  if (wv)    wv.style.display    = 'none';
+  if (badge) badge.style.display = 'none';
+  if (fd)    fd.textContent      = 'Not connected';
+  lcAddLog('text3', 'Session ended.');
+}
+
+async function lcPoll() {
+  if (!LC.dirHandle) return;
+  try {
+    for await (const [name, handle] of LC.dirHandle.entries()) {
+      if (handle.kind !== 'file') continue;
+      if (!lcIsImageFile(name)) continue;
+      if (LC.seen.has(name)) continue;
+      LC.seen.add(name);
+      await lcProcessFile(name);
+    }
+  } catch(e) {
+    lcAddLog('red', 'Folder read error: ' + obEsc(e.message));
+    lcDisconnect();
+  }
+}
+
+async function lcProcessFile(name) {
+  LC.counts.today++;
+  const jobCode  = document.getElementById('lc-job') ? document.getElementById('lc-job').value : '';
+  const schema   = settingsCache.naming_schema;
+  const jobShots = (shots || []).filter(s => s.job === jobCode && s.status === 'Scheduled');
+  const tokens   = lcTokensFromFilename(name, schema);
+  const result   = lcMatchShot(tokens, jobShots, jobCode);
+  if (result.shot) {
+    LC.counts.matched++;
+    const autoStatus = document.getElementById('lc-auto-status') ? document.getElementById('lc-auto-status').value : 'Shot';
+    result.shot.status = autoStatus;
+    store.saveShots(shots).catch(function(){});
+    lcAddFeedRow(name, tokens, result.shot, null);
+    lcAddLog('green', '<strong>' + obEsc(name) + '</strong> → ' + obEsc(result.shot.sku || '') + ' ' + obEsc(result.shot.color || '') + ' ' + obEsc(result.shot.type || '') + ' → <em>' + obEsc(autoStatus) + '</em>');
+    lcUpdateCoverage(jobCode);
+  } else {
+    LC.counts.unmatched++;
+    lcAddFeedRow(name, tokens, null, result.reason);
+    lcAddLog('amber', '<strong>' + obEsc(name) + '</strong> — ' + obEsc(result.reason));
+  }
+  lcUpdateStats();
+}
+
+function lcTokensFromFilename(filename, schema) {
+  const base  = filename.replace(/\.[^.]+$/, '');
+  const sep   = (schema && schema.separator) || '_';
+  let parts   = base.split(sep);
+  if (parts.length < 2) parts = base.split(sep === '_' ? '-' : '_');
+  const tokens = {};
+  if (schema && schema.slots && schema.slots.length) {
+    schema.slots.forEach(function(slot, i) {
+      if (i < parts.length && slot.label !== 'ignore' && slot.label !== 'sequence' && slot.label !== 'version')
+        tokens[slot.label] = parts[i];
+    });
+  } else {
+    parts.forEach(function(p, i) {
+      const g = guessSlot(p, i, parts.length);
+      tokens[g.label] = p;
+    });
+  }
+  return tokens;
+}
+
+function lcMatchShot(tokens, jobShots, jobCode) {
+  if (!jobCode) return { shot:null, reason:'No active job selected' };
+  if (!jobShots || !jobShots.length) return { shot:null, reason:'No unshot items remaining in ' + jobCode };
+  const n    = lcNorm;
+  const sku  = tokens.sku      ? n(tokens.sku)      : null;
+  const type = tokens.shotType ? n(tokens.shotType) : null;
+  const clr  = tokens.colorway ? n(tokens.colorway) : null;
+  var best = null, bestScore = -1;
+  for (var i = 0; i < jobShots.length; i++) {
+    const s = jobShots[i];
+    if (sku && n(s.sku) !== sku) continue; // SKU must match exactly if present
+    var score = sku ? 2 : 0;
+    if (type) {
+      const st = n(s.type).replace(/\s/g, '');
+      if (st === type || st.startsWith(type) || type.startsWith(st)) score += 2;
+    }
+    if (clr && s.color) {
+      const sc = n(s.color);
+      if (sc === clr || sc.startsWith(clr) || clr.startsWith(sc)) score += 1;
+      else continue; // colorway token present and actively disagrees → not this shot
+    }
+    if (score > bestScore) { bestScore = score; best = s; }
+  }
+  if (best && bestScore >= 2) return { shot:best, reason:null };
+  const parsed = Object.keys(tokens).filter(function(k){ return tokens[k]; }).map(function(k){ return k + '=' + tokens[k]; }).join(', ');
+  const reason = parsed
+    ? 'Parsed [' + parsed + '] — no matching scheduled shot in ' + jobCode
+    : 'Could not parse filename against the saved naming schema';
+  return { shot:null, reason:reason };
+}
+
+function lcNorm(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
+function lcIsImageFile(name) {
+  return /\.(tif|tiff|jpg|jpeg|png|cr3|cr2|nef|arw|raw|dng|psd|heic)$/i.test(name);
+}
+
+function lcSetStatus(state, label) {
+  const ind  = document.getElementById('c1-indicator');
+  const text = document.getElementById('c1-status-text');
+  const sub  = document.getElementById('c1-status-sub');
+  if (!ind || !text) return;
+  ind.className = 'c1-indicator ' + (state === 'connected' ? 'connected' : 'disconnected');
+  if (state === 'connected') {
+    text.textContent = 'Connected — ' + label;
+    if (sub) sub.textContent = 'Polling every 3 s · new images are matched automatically';
+  } else if (state === 'error') {
+    text.textContent = label || 'Error';
+    if (sub) sub.textContent = 'Check folder permissions and try again';
+  } else {
+    text.textContent = 'Not Connected';
+    if (sub) sub.textContent = 'Select a job and click Connect Capture Folder';
+  }
+}
+
+function lcAddFeedRow(filename, tokens, shot, reason) {
+  const feed  = document.getElementById('c1-feed');
+  const empty = document.getElementById('c1-feed-empty');
+  const count = document.getElementById('c1-feed-count');
+  if (!feed) return;
+  if (empty) empty.style.display = 'none';
+  const matched = !!shot;
+  const tag  = matched
+    ? '<span class="c1-match-tag c1-match-yes">MATCHED</span>'
+    : '<span class="c1-match-tag c1-match-no">UNMATCHED</span>';
+  const detail = matched
+    ? obEsc((shot.sku || '') + (shot.color ? ' · ' + shot.color : '') + (shot.type ? ' · ' + shot.type : ''))
+    : obEsc(reason || 'No match');
+  const icon = matched ? '<span style="color:var(--green);font-size:15px;font-weight:700;">✓</span>' : '<span style="color:var(--amber);font-size:15px;">?</span>';
+  const row = document.createElement('div');
+  row.className = 'c1-shot-row';
+  row.innerHTML =
+    '<div class="c1-thumb">' + icon + '</div>' +
+    '<div class="c1-shot-info"><div class="c1-shot-file">' + obEsc(filename) + '</div>' +
+    '<div class="c1-shot-meta">' + detail + '</div></div>' +
+    tag;
+  feed.insertBefore(row, feed.firstChild);
+  if (count) count.textContent = LC.counts.today + ' image' + (LC.counts.today !== 1 ? 's' : '') + ' ingested';
+}
+
+function lcAddLog(colorKey, html) {
+  const log = document.getElementById('c1-log');
+  if (!log) return;
+  const now  = new Date();
+  const time = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+  const dotColors = { green:'var(--green)', amber:'var(--amber)', red:'var(--red)', text3:'var(--text4)' };
+  const dot  = dotColors[colorKey] || 'var(--text4)';
+  const row  = document.createElement('div');
+  row.className = 'c1-log-row';
+  row.innerHTML = '<div class="c1-log-time">' + time + '</div><div class="c1-log-dot" style="background:' + dot + ';"></div><div class="c1-log-msg">' + html + '</div>';
+  log.insertBefore(row, log.firstChild);
+  LC.logEntries.unshift({ time:time, text: row.querySelector('.c1-log-msg').textContent });
+}
+
+function lcUpdateStats() {
+  var setEl = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+  setEl('c1-count-today',     LC.counts.today);
+  setEl('c1-count-matched',   LC.counts.matched);
+  setEl('c1-count-unmatched', LC.counts.unmatched);
+  var sub = document.getElementById('c1-count-sub');
+  if (sub) sub.textContent = LC.dirHandle ? 'session active' : 'session not started';
+}
+
+function lcUpdateCoverage(jobCode) {
+  if (!jobCode) return;
+  const all   = (shots || []).filter(function(s){ return s.job === jobCode; });
+  const done  = all.filter(function(s){ return s.status !== 'Scheduled'; }).length;
+  const pct   = all.length ? Math.round(done / all.length * 100) : 0;
+  const el    = document.getElementById('c1-coverage-pct');
+  if (el) el.textContent = all.length ? pct + '%' : '—';
+}
+
+function lcClearFeed() {
+  const feed  = document.getElementById('c1-feed');
+  const empty = document.getElementById('c1-feed-empty');
+  const count = document.getElementById('c1-feed-count');
+  if (feed)  { feed.innerHTML = ''; if (empty) feed.appendChild(empty); }
+  if (empty) empty.style.display = '';
+  if (count) count.textContent = '0 images ingested';
+  LC.counts = { today:0, matched:0, unmatched:0 };
+  lcUpdateStats();
+}
+
+function lcExportLog() {
+  const jobCode = (document.getElementById('lc-job') || {}).value || 'session';
+  const lines   = LC.logEntries.map(function(e){ return '[' + e.time + '] ' + e.text; });
+  if (!lines.length) { alert('Nothing in the session log yet.'); return; }
+  const blob = new Blob([lines.join('\n')], { type:'text/plain' });
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = 'slate-capture-log-' + jobCode + '.txt';
+  a.click();
+}
+
+function lcOnJobChange() {
+  const jobCode = (document.getElementById('lc-job') || {}).value;
+  if (jobCode) lcUpdateCoverage(jobCode);
 }
 
 // DATA & BACKUP HANDLERS
