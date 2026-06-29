@@ -42,6 +42,7 @@ create table if not exists public.jobs (
   brief            text,
   destination      text,
   selects_per_shot int default 1,
+  crew             jsonb default '[]'::jsonb,             -- array of assigned crew ids (-> crew.id)
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now(),
   unique (user_id, job_code)
